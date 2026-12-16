@@ -1,6 +1,6 @@
 # OutageZero — Autonomous Multi-Agent Production Incident Commander
 
-> Built for **Zyrelyx Global AI Hackathon** · Autonomous 4-agent SRE system with deterministic forensic tools, isolated `node:vm` patch verification, closed-loop self-healing retries, and persistent incident memory.
+> Built for **Zyrelyx Global AI Hackathon** · **Live App:** [https://outagezero.vercel.app](https://outagezero.vercel.app) · Autonomous 4-agent SRE system with deterministic forensic tools, isolated `node:vm` patch verification, closed-loop self-healing retries, and persistent incident memory.
 
 ![OutageZero Hero — Live 4-Agent DAG & Verified Unified Patch](docs/01-hero-dag-patch.png)
 
