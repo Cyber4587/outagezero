@@ -365,11 +365,22 @@ export async function verifyPatchCandidate({
     const isJsFile = /\.(?:js|mjs|cjs)$/i.test(filePath || '');
     if (isJsFile && customPatchedCode && sec.safe) {
       try {
-        new vm.Script(`(function(module, exports){\n"use strict";\n${customPatchedCode}\n});`, {
+        // Support ES Modules (import / export) cleanly inside static syntax check
+        const isEsm = /^\s*(?:import|export)\s/m.test(customPatchedCode);
+        const compileSource = isEsm
+          ? customPatchedCode
+              .replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+              .replace(/^\s*import\s+['"][^'"]+['"];?\s*$/gm, '')
+              .replace(/^\s*export\s+default\s+/gm, 'const __default_export__ = ')
+              .replace(/^\s*export\s+(?=(?:const|let|var|async\s+function|function|class)\b)/gm, '')
+              .replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '')
+          : customPatchedCode;
+
+        new vm.Script(`(function(module, exports){\n"use strict";\n${compileSource}\n});`, {
           filename: filePath
         });
         checks.push({
-          name: 'Isolated node:vm JavaScript syntax compilation',
+          name: `Isolated node:vm JavaScript syntax compilation${isEsm ? ' (ESM)' : ''}`,
           passed: true,
           detail: `Compiled ${filePath} cleanly with zero syntax errors`
         });

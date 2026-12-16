@@ -372,12 +372,16 @@ export async function runInvestigation(input = {}, onEvent = null) {
         }),
         callGeminiStructured({
           systemInstruction:
-            'You are Agent 2 (CodeDiff Investigator) in an autonomous SRE incident commander. Correlate stack frames, diff hunks, and anti-patterns to pinpoint exact root cause and fix strategy.',
-          userPrompt: `Service: ${service}\nFile: ${filePath}\nDeterministic Diff & Anti-Pattern Report:\n${JSON.stringify({
+            'You are Agent 2 (CodeDiff Investigator) in an autonomous SRE incident commander. Correlate the error logs, stack frames, diff hunks, and anti-patterns to pinpoint the exact root cause and fix strategy.',
+          userPrompt: `Service: ${service}\nFile: ${filePath}\nDeterministic Log Signals:\n${JSON.stringify({
+            primaryErrorCode: logReport.primaryErrorCode,
+            keyEvidenceLines: logReport.keyEvidenceLines,
+            stackFrames: logReport.stackFrames
+          })}\nDeterministic Diff & Anti-Pattern Report:\n${JSON.stringify({
             blastRadiusScore: diffReport.blastRadiusScore,
             correlatedFrames: diffReport.correlatedFrames,
             antiPatterns: diffReport.antiPatterns
-          })}\n\nGit Diff:\n${gitDiff.slice(0, 4000)}\n\nSource Code:\n${sourceCode.slice(0, 4500)}`,
+          })}\n\nGit Diff:\n${(gitDiff || '(none provided — diagnose directly from logs + source code)').slice(0, 4000)}\n\nSource Code:\n${sourceCode.slice(0, 5000)}`,
           responseSchema: ROOT_CAUSE_SCHEMA,
           timeoutMs: getStepTimeout(7500)
         })
@@ -482,10 +486,13 @@ export async function runInvestigation(input = {}, onEvent = null) {
           ? `\n\nTest Harness That Will Verify Your Patch In A Real VM Sandbox:\n${testCode.slice(0, 3500)}`
           : '';
 
+      const patchSystemPrompt = testCode
+        ? 'You are Agent 3 (Patch & Sandbox Verifier). Output clean, minimal, bug-free CommonJS JavaScript in `fixedSourceCode` preserving exact module.exports signature AND preserving multi-line formatting with real newline characters matching the original indentation. NEVER minify code onto a single line. Change only the minimal lines needed. Never use require(), process, eval, or external imports. Make ALL sandbox tests pass.'
+        : 'You are Agent 3 (Patch & Sandbox Verifier). Output clean, minimal, bug-free code in `fixedSourceCode` preserving the EXACT original language, module system (keep ES Module import/export as-is — NEVER convert import into require()), comments, and multi-line indentation. NEVER minify code onto a single line. Change ONLY the minimal lines needed to fix the root cause shown in the logs. Never introduce require(), process, eval(), Function(), or fetch().';
+
       const pRes = await callGeminiStructured({
-        systemInstruction:
-          'You are Agent 3 (Patch & Sandbox Verifier). Output clean, minimal, bug-free CommonJS JavaScript in `fixedSourceCode` preserving exact module.exports signature AND preserving multi-line formatting with real newline characters matching the original indentation. NEVER minify code onto a single line. Change only the minimal lines needed. Never use require(), process, eval, or external imports. Make ALL sandbox tests pass.',
-        userPrompt: `File: ${filePath}\nRoot Cause: ${rootCauseLLM.rootCauseSummary}\nFix Strategy: ${rootCauseLLM.fixStrategy}\nMemory Hint: ${memoryLookup.recallAdvice}\n\nOriginal Broken Source Code:\n${sourceCode}${retryContext}`,
+        systemInstruction: patchSystemPrompt,
+        userPrompt: `File: ${filePath}\nRoot Cause: ${rootCauseLLM.rootCauseSummary}\nFix Strategy: ${rootCauseLLM.fixStrategy}\nLog Evidence: ${JSON.stringify(logReport.keyEvidenceLines)}\nMemory Hint: ${memoryLookup.recallAdvice}\n\nOriginal Broken Source Code:\n${sourceCode}${retryContext}`,
         responseSchema: PATCH_SCHEMA,
         timeoutMs: getStepTimeout(8000),
         temperature: attempt === 1 ? 0.1 : 0.05

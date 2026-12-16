@@ -202,3 +202,18 @@ test('Custom Mode supports non-JS files without false JS compilation errors', as
   assert.equal(res.verified, true);
   assert.equal(res.after.passedTests, 2);
 });
+
+test('Custom Mode supports ES Module (import/export) files cleanly in node:vm syntax verification', async () => {
+  const esmOrig = "import { BEATS } from '../data/presets.js';\nexport function calc(w, wpm) {\n  return (w / wpm) * 60;\n}\n";
+  const esmFixed = "import { BEATS } from '../data/presets.js';\nexport function calc(w, wpm) {\n  const safeWpm = wpm > 0 ? wpm : 140;\n  return (w / safeWpm) * 60;\n}\n";
+  const res = await verifyPatchCandidate({
+    originalCode: esmOrig,
+    candidateFixedCode: esmFixed,
+    candidatePatch: '',
+    testCode: '',
+    filePath: 'src/engine/analyzer.js'
+  });
+  assert.equal(res.verified, true);
+  assert.equal(res.after.passedTests, 3);
+  assert.match(res.unifiedPatch, /^diff --git a\/src\/engine\/analyzer\.js/);
+});
