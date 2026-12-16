@@ -8,6 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import investigateHandler from '../api/investigate.js';
 import evalResultsHandler from '../api/eval-results.js';
+import probeUrlHandler from '../api/probe-url.js';
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT || 3010);
@@ -49,6 +50,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/api/eval-results') {
     evalResultsHandler(req, res);
+    return;
+  }
+  if (pathname === '/api/probe-url') {
+    await probeUrlHandler(req, res);
     return;
   }
 

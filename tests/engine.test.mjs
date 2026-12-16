@@ -17,6 +17,7 @@ import {
   clearServerMemoryForTests
 } from '../engine/memory.js';
 import { runInvestigation } from '../engine/orchestrator.js';
+import { validatePublicUrl } from '../api/probe-url.js';
 
 test('parseProductionLogs extracts RED telemetry, stack frames, and error signatures', () => {
   const sc = getScenarioById('pg-pool-exhaustion');
@@ -216,4 +217,20 @@ test('Custom Mode supports ES Module (import/export) files cleanly in node:vm sy
   assert.equal(res.verified, true);
   assert.equal(res.after.passedTests, 3);
   assert.match(res.unifiedPatch, /^diff --git a\/src\/engine\/analyzer\.js/);
+});
+
+test('Live URL Probe SSRF guard blocks loopback, private LAN, metadata IPs, and non-http schemes', () => {
+  assert.equal(validatePublicUrl('https://binlens.vercel.app').ok, true);
+  assert.equal(validatePublicUrl('binlens.vercel.app').ok, true);
+  for (const bad of [
+    'http://localhost:3000',
+    'http://127.0.0.1/admin',
+    'http://169.254.169.254/latest/meta-data',
+    'http://10.0.0.1',
+    'http://192.168.1.1',
+    'file:///etc/passwd',
+    'javascript:alert(1)'
+  ]) {
+    assert.equal(validatePublicUrl(bad).ok, false, `Must block SSRF target: ${bad}`);
+  }
 });

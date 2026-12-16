@@ -334,8 +334,12 @@ function renderEvidencePane() {
   if (isCustom) {
     evidenceBody.innerHTML = `
       <div class="custom-form">
+        <div class="starter-row" style="gap:6px;">
+          <input class="field-input" id="probeUrlInput" style="flex:1;min-width:190px;" placeholder="https://binlens.vercel.app (probe any live site)" value="https://binlens.vercel.app" />
+          <button type="button" class="mini-btn" id="probeUrlBtn" style="border-color:var(--cyan-border);color:#67e8f9;">Probe &amp; Diagnose URL</button>
+        </div>
         <div class="starter-row">
-          <span class="pane-hint">1-Click Starters:</span>
+          <span class="pane-hint">1-Click Code Starters:</span>
           <button type="button" class="mini-btn" data-starter="cart">Shopping Cart Crash</button>
           <button type="button" class="mini-btn" data-starter="inventory">Null Inventory Crash</button>
         </div>
@@ -379,6 +383,45 @@ function renderEvidencePane() {
         renderEvidencePane();
         showToast(`Loaded "${btn.textContent}" — click Launch Investigation`);
       });
+    });
+
+    const probeBtn = document.getElementById('probeUrlBtn');
+    const probeInput = document.getElementById('probeUrlInput');
+    probeBtn?.addEventListener('click', async () => {
+      const targetUrl = probeInput?.value?.trim();
+      if (!targetUrl) {
+        showToast('Enter a website URL to probe');
+        return;
+      }
+      probeBtn.disabled = true;
+      probeBtn.textContent = 'Probing...';
+      try {
+        const resp = await fetch('/api/probe-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: targetUrl })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || `Probe failed (HTTP ${resp.status})`);
+        }
+        appState.customInput = {
+          service: data.service,
+          filePath: data.filePath,
+          logs: data.logs,
+          sourceCode: data.sourceCode,
+          gitDiff: ''
+        };
+        renderIncidentBanner();
+        renderEvidencePane();
+        showToast(`Probed ${data.service} (HTTP ${data.httpStatus} in ${data.latencyMs}ms) — launching 4 agents!`);
+        await launchInvestigation();
+      } catch (err) {
+        showToast(`Probe error: ${err.message}`);
+      } finally {
+        probeBtn.disabled = false;
+        probeBtn.textContent = 'Probe & Diagnose URL';
+      }
     });
     return;
   }
