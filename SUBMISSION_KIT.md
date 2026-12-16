@@ -32,7 +32,7 @@ OutageZero turns raw production logs, broken code, and recent Git diffs into a *
 3. **03 · Patch & Sandbox Verifier Agent (Closed-Loop Self-Healing)** — Synthesizes a minimal multi-line fix, round-trip verifies a git-compatible unified `.patch`, and executes **real BEFORE (`FAIL`) and AFTER (`PASS`) reproduction & invariant suites inside an isolated `node:vm` sandbox**. If *any* sandbox assertion fails (for example, releasing a DB connection without issuing `ROLLBACK`), the orchestrator emits a live `self_heal_retry` event over SSE, injects the exact failure diagnostics back into Agent 3, and re-verifies automatically until 100% of tests pass.
 4. **04 · Comms & Postmortem Agent** — Drafts a ready-to-publish customer status-page update and line-cited timeline (`[LOG:L#]`, `[DIFF:file:L#]`), runs a deterministic citation grounding audit (`auditCitationGrounding`), and persists the resolved fingerprint into **Incident Memory**.
 
-Judges can test **3 realistic SEV-1 outages in one click** (*Postgres Pool Exhaustion*, *Stripe Webhook Cascade*, *Auth JWT Key Rotation*), toggle the live **Self-Heal Demo** loop, click any citation pill to jump directly to the highlighted log/source line, export `.patch` / `.md` artifacts, or paste **custom logs & code**.
+Judges can click **Auto-Pilot Tour** for a hands-free plain-English guided walkthrough, test **3 realistic SEV-1 outages in one click** (*Postgres Pool Exhaustion*, *Stripe Webhook Cascade*, *Auth JWT Key Rotation*), toggle the live **Self-Heal Demo** loop, click any citation pill to jump directly to the highlighted log/source line, export `.patch` / `.md` artifacts, or open **`+ Custom Logs & Code`** to paste custom code or run the **SSRF-hardened Live Website URL Probe** on any public URL.
 
 ## How we built it
 
@@ -50,7 +50,7 @@ Rather than claiming accuracy without evidence, we built a reproducible 6-scenar
 - **Citation Grounding Precision:** **100%**
 - **Closed-Loop Self-Heal Recovery:** **Verified live** (`pg-pool-exhaustion` caught `rollbacks=0` on Attempt 1 and self-healed to 3/3 PASS on Attempt 2)
 - **Mean Deterministic Tool Latency:** **9.34 ms**
-- **Unit & Sandbox Security Tests (`npm test`):** **10/10 PASS**
+- **Unit, Sandbox & SSRF Security Tests (`npm test`):** **12/12 PASS**
 
 ## Challenges we ran into
 

@@ -56,6 +56,8 @@ Every metric below is measured live against `gemini-3.1-flash-lite` across **6 r
 - **Isolated `node:vm` Sandbox**: Executes candidate patches inside a null-prototype context with `codeGeneration: { strings: false, wasm: false }`, an 800 ms execution cap, and a static pre-execution guard blocking `require()`, `process`, `child_process`, `eval()`, `Function()`, `constructor.constructor`, `import()`, and `fetch()`.
 - **Multi-Model Failover**: Ordered structured-output failover (`gemini-3.1-flash-lite → gemini-3.5-flash-lite → gemini-3.5-flash`) with per-call `AbortController` timeouts and graceful deterministic fallback so live demos never crash on 429/503 spikes.
 - **Zero-Secret Hygiene**: `GEMINI_API_KEY` stays strictly server-side in Vercel environment variables / `.env.local` (gitignored).
+- **SSRF-Hardened Live URL Probe (`/api/probe-url`)**: Lets judges probe any public website (e.g., `https://binlens.vercel.app`) for HTTP status, latency, missing security headers, and HTML health while blocking loopback, private LAN, and metadata IPs.
+- **1-Click Auto-Pilot Tour & Plain-English Mode**: Built-in hands-free guided tour (`?tour=1`) with live plain-English narration and an executive 3-card summary.
 
 ---
 
@@ -66,7 +68,7 @@ Every metric below is measured live against `gemini-3.1-flash-lite` across **6 r
 cp .env.example .env.local
 # Edit .env.local -> GEMINI_API_KEY=your_key_here
 
-# 2. Run deterministic engine & security unit tests (10/10 pass in ~1.5s)
+# 2. Run deterministic engine, VM sandbox & SSRF security tests (12/12 pass in ~1.1s)
 npm test
 
 # 3. Run the live 6-scenario multi-agent benchmark
