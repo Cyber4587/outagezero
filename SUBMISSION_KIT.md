@@ -150,7 +150,7 @@ Chapters:
 > - Scored **100% Root-Cause Accuracy (6/6)**, **100% VM Sandbox Verification (6/6)**, and **100% Citation Grounding** live via `npm run eval`
 >
 > Try it live: https://outagezero.vercel.app
-> Watch the 78s demo: https://youtu.be/aOPkpcdRLx0
+> Watch the 78s demo: https://youtu.be/HW4cd1y_Op8
 > Open-source code: https://github.com/Cyber4587/outagezero
 >
 > #AIAgents #MultiAgent #DevOps #SRE #BuildInPublic #Hackathon
