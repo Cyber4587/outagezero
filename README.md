@@ -66,7 +66,7 @@ Every metric below is measured live against `gemini-3.1-flash-lite` across **6 r
 cp .env.example .env.local
 # Edit .env.local -> GEMINI_API_KEY=your_key_here
 
-# 2. Run deterministic engine & security unit tests (8/8 pass in ~1s)
+# 2. Run deterministic engine & security unit tests (10/10 pass in ~1.5s)
 npm test
 
 # 3. Run the live 6-scenario multi-agent benchmark

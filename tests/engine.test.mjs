@@ -161,3 +161,44 @@ test('Full 4-agent DAG orchestrator runs self-healing retry loop and emits order
   assert.equal(run2.memoryLookup.hit, true);
   assert.ok(run2.memoryLookup.similarityPct >= 90);
 });
+
+test('Custom Mode synthesizes canonical git diff, verifies JS syntax in node:vm, and rejects broken syntax', async () => {
+  const original = 'function reserve(cat, sku) {\n  return cat[sku].qty;\n}\nmodule.exports = { reserve };';
+  const fixed = 'function reserve(cat, sku) {\n  if (!cat || !cat[sku]) return 0;\n  return cat[sku].qty;\n}\nmodule.exports = { reserve };';
+
+  const passRes = await verifyPatchCandidate({
+    originalCode: original,
+    candidateFixedCode: fixed,
+    candidatePatch: '',
+    testCode: '',
+    filePath: 'services/stock-sync.js'
+  });
+  assert.equal(passRes.verified, true);
+  assert.equal(passRes.after.passedTests, 3);
+  assert.match(passRes.unifiedPatch, /^diff --git a\/services\/stock-sync\.js b\/services\/stock-sync\.js/);
+
+  const brokenSyntax = 'function reserve(cat, sku) {\n  if (!cat return 0;\n}';
+  const failRes = await verifyPatchCandidate({
+    originalCode: original,
+    candidateFixedCode: brokenSyntax,
+    candidatePatch: '',
+    testCode: '',
+    filePath: 'services/stock-sync.js'
+  });
+  assert.equal(failRes.verified, false);
+  assert.ok(failRes.failureDiagnostics.some((d) => d.includes('Syntax error')));
+});
+
+test('Custom Mode supports non-JS files without false JS compilation errors', async () => {
+  const pyOrig = 'def get_qty(cat, sku):\n    return cat[sku]\n';
+  const pyFixed = 'def get_qty(cat, sku):\n    return cat.get(sku, 0)\n';
+  const res = await verifyPatchCandidate({
+    originalCode: pyOrig,
+    candidateFixedCode: pyFixed,
+    candidatePatch: '',
+    testCode: '',
+    filePath: 'services/stock_sync.py'
+  });
+  assert.equal(res.verified, true);
+  assert.equal(res.after.passedTests, 2);
+});

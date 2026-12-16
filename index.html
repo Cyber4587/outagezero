@@ -6,8 +6,10 @@
   <meta name="page-type" content="software" />
   <meta name="site-kind" content="software" />
   <meta name="description" content="OutageZero — Autonomous 4-Agent Production Incident Commander with deterministic forensic tools, isolated VM sandbox patch verification, and closed-loop self-healing retries." />
+  <meta name="theme-color" content="#080a0d" />
   <title>OutageZero — Autonomous Multi-Agent Incident Commander</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="shortcut icon" href="/assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -88,7 +90,7 @@
 
       <div class="dag-grid" id="dagGrid">
         <!-- Agent 1 -->
-        <article class="agent-node" data-agent="log-forensics" data-status="idle" tabindex="0">
+        <article class="agent-node" data-agent="log-forensics" data-status="idle" role="button" tabindex="0">
           <div class="node-top">
             <span class="node-index">01</span>
             <span class="node-status-badge" data-role="badge">IDLE</span>
@@ -107,7 +109,7 @@
         </div>
 
         <!-- Agent 2 -->
-        <article class="agent-node" data-agent="codediff-investigator" data-status="idle" tabindex="0">
+        <article class="agent-node" data-agent="codediff-investigator" data-status="idle" role="button" tabindex="0">
           <div class="node-top">
             <span class="node-index">02</span>
             <span class="node-status-badge" data-role="badge">IDLE</span>
@@ -126,7 +128,7 @@
         </div>
 
         <!-- Agent 3 (with Self-Heal Retry Loop Badge) -->
-        <article class="agent-node node-verifier" data-agent="patch-verifier" data-status="idle" tabindex="0">
+        <article class="agent-node node-verifier" data-agent="patch-verifier" data-status="idle" role="button" tabindex="0">
           <div class="self-heal-ribbon" id="selfHealRibbon" hidden>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <polyline points="23 4 23 10 17 10"></polyline>
@@ -152,7 +154,7 @@
         </div>
 
         <!-- Agent 4 -->
-        <article class="agent-node" data-agent="comms-postmortem" data-status="idle" tabindex="0">
+        <article class="agent-node" data-agent="comms-postmortem" data-status="idle" role="button" tabindex="0">
           <div class="node-top">
             <span class="node-index">04</span>
             <span class="node-status-badge" data-role="badge">IDLE</span>

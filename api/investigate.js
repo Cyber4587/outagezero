@@ -65,7 +65,26 @@ export default async function handler(req, res) {
   const wantsStream =
     body.stream === true || String(req.headers?.accept || '').includes('text/event-stream');
 
-  if (!body.scenarioId && !String(body.logs || '').trim()) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Request body must be a JSON object.' }));
+    return;
+  }
+
+  const sanitized = {
+    scenarioId: typeof body.scenarioId === 'string' ? body.scenarioId.trim().slice(0, 64) : '',
+    service: typeof body.service === 'string' ? body.service.trim().slice(0, 80) : undefined,
+    filePath: typeof body.filePath === 'string' ? body.filePath.trim().slice(0, 140) : undefined,
+    logs: typeof body.logs === 'string' ? body.logs.slice(0, 40000) : undefined,
+    sourceCode: typeof body.sourceCode === 'string' ? body.sourceCode.slice(0, 30000) : undefined,
+    gitDiff: typeof body.gitDiff === 'string' ? body.gitDiff.slice(0, 30000) : undefined,
+    simulateSelfHeal: Boolean(body.simulateSelfHeal),
+    demoMode: body.demoMode === true,
+    memoryBank: Array.isArray(body.memoryBank) ? body.memoryBank.slice(0, 20) : []
+  };
+
+  if (!sanitized.scenarioId && !String(sanitized.logs || '').trim()) {
     res.statusCode = 400;
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ error: 'Provide either scenarioId or raw production logs.' }));
@@ -90,7 +109,7 @@ export default async function handler(req, res) {
     try {
       await runInvestigation(
         {
-          ...body,
+          ...sanitized,
           entryPoint: 'sse_stream'
         },
         writeEvent
@@ -105,7 +124,7 @@ export default async function handler(req, res) {
 
   try {
     const result = await runInvestigation({
-      ...body,
+      ...sanitized,
       entryPoint: 'json_api'
     });
     res.statusCode = 200;

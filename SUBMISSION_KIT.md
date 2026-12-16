@@ -50,7 +50,7 @@ Rather than claiming accuracy without evidence, we built a reproducible 6-scenar
 - **Citation Grounding Precision:** **100%**
 - **Closed-Loop Self-Heal Recovery:** **Verified live** (`pg-pool-exhaustion` caught `rollbacks=0` on Attempt 1 and self-healed to 3/3 PASS on Attempt 2)
 - **Mean Deterministic Tool Latency:** **9.34 ms**
-- **Unit & Sandbox Security Tests (`npm test`):** **8/8 PASS**
+- **Unit & Sandbox Security Tests (`npm test`):** **10/10 PASS**
 
 ## Challenges we ran into
 

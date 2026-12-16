@@ -198,6 +198,13 @@ function auditCitationGrounding(postmortem, totalLogLines, totalSourceLines) {
  */
 export async function runInvestigation(input = {}, onEvent = null) {
   const runStartedAt = performance.now();
+  const RUN_DEADLINE_MS = 23500; // Leaves 6.5s safety margin under Vercel's 30s Serverless cap
+  const getStepTimeout = (capMs) => {
+    const remaining = RUN_DEADLINE_MS - (performance.now() - runStartedAt);
+    return Math.max(3500, Math.min(capMs, Math.floor(remaining)));
+  };
+  const hasDeadlineRoom = (minMs = 4200) =>
+    RUN_DEADLINE_MS - (performance.now() - runStartedAt) >= minMs;
   const runId = `run_${crypto.randomBytes(4).toString('hex')}`;
   const emit = (type, data) => {
     if (typeof onEvent === 'function') {
@@ -361,7 +368,7 @@ export async function runInvestigation(input = {}, onEvent = null) {
             stackFrames: logReport.stackFrames
           })}\nPrior Memory: ${memoryLookup.recallAdvice}\n\nNumbered Logs:\n${numberedLogs}`,
           responseSchema: FORENSICS_SCHEMA,
-          timeoutMs: 8000
+          timeoutMs: getStepTimeout(7500)
         }),
         callGeminiStructured({
           systemInstruction:
@@ -372,7 +379,7 @@ export async function runInvestigation(input = {}, onEvent = null) {
             antiPatterns: diffReport.antiPatterns
           })}\n\nGit Diff:\n${gitDiff.slice(0, 4000)}\n\nSource Code:\n${sourceCode.slice(0, 4500)}`,
           responseSchema: ROOT_CAUSE_SCHEMA,
-          timeoutMs: 8000
+          timeoutMs: getStepTimeout(7500)
         })
       ]);
 
@@ -465,7 +472,7 @@ export async function runInvestigation(input = {}, onEvent = null) {
       patchSummary = 'Attempt 1 candidate patch (addresses primary crash path before full invariant verification).';
       regressionGuard = 'Pending full sandbox invariant check.';
       attemptModel = demoMode ? 'deterministic-attempt-1' : 'agent-candidate-v1';
-    } else if (!demoMode) {
+    } else if (!demoMode && hasDeadlineRoom(4200)) {
       const retryContext =
         previousDiagnostics.length > 0
           ? `\n\nPREVIOUS ATTEMPT FAILED REAL SANDBOX VERIFICATION! Fix ALL failing tests below:\n${previousDiagnostics.join(
@@ -480,7 +487,7 @@ export async function runInvestigation(input = {}, onEvent = null) {
           'You are Agent 3 (Patch & Sandbox Verifier). Output clean, minimal, bug-free CommonJS JavaScript in `fixedSourceCode` preserving exact module.exports signature AND preserving multi-line formatting with real newline characters matching the original indentation. NEVER minify code onto a single line. Change only the minimal lines needed. Never use require(), process, eval, or external imports. Make ALL sandbox tests pass.',
         userPrompt: `File: ${filePath}\nRoot Cause: ${rootCauseLLM.rootCauseSummary}\nFix Strategy: ${rootCauseLLM.fixStrategy}\nMemory Hint: ${memoryLookup.recallAdvice}\n\nOriginal Broken Source Code:\n${sourceCode}${retryContext}`,
         responseSchema: PATCH_SCHEMA,
-        timeoutMs: 9000,
+        timeoutMs: getStepTimeout(8000),
         temperature: attempt === 1 ? 0.1 : 0.05
       });
 
@@ -664,21 +671,22 @@ export async function runInvestigation(input = {}, onEvent = null) {
   const a4Start = performance.now();
   emit('agent_start', { agentId: 'comms-postmortem', label: 'Comms & Postmortem Agent', stepIndex: 4 });
 
-  const a4Res = demoMode
-    ? { ok: false }
-    : await callGeminiStructured({
-        systemInstruction:
-          'You are Agent 4 (Comms & Postmortem) in an autonomous SRE incident commander. Write a crisp customer status update, blameless executive summary, timeline with exact `[LOG:L#]` or `[DIFF:file:L#]` citations using ONLY valid line numbers provided, and 3 concrete engineering follow-ups.',
-        userPrompt: `Service: ${service}
+  const a4Res =
+    demoMode || !hasDeadlineRoom(4200)
+      ? { ok: false }
+      : await callGeminiStructured({
+          systemInstruction:
+            'You are Agent 4 (Comms & Postmortem) in an autonomous SRE incident commander. Write a crisp customer status update, blameless executive summary, timeline with exact `[LOG:L#]` or `[DIFF:file:L#]` citations using ONLY valid line numbers provided, and 3 concrete engineering follow-ups.',
+          userPrompt: `Service: ${service}
 Valid Log Line Range: 1..${totalLogLines}
 Key Log Citations: ${JSON.stringify(logReport.keyEvidenceLines.map((e) => e.citation))}
 Culprit Diff Citation: [DIFF:${rootCauseLLM.culpritFile}:L${rootCauseLLM.culpritLine}]
 Root Cause: ${rootCauseLLM.rootCauseSummary}
 Patch Verified: ${state.patchVerification.verified} (${state.patchVerification.after?.passedTests || 0}/${state.patchVerification.after?.totalTests || 0} sandbox tests passed in ${attemptsLog.length} attempt(s))
 Patch Summary: ${state.patchVerification.patchSummary}`,
-        responseSchema: POSTMORTEM_SCHEMA,
-        timeoutMs: 8000
-      });
+          responseSchema: POSTMORTEM_SCHEMA,
+          timeoutMs: getStepTimeout(6500)
+        });
 
   const postmortemData =
     a4Res.ok && a4Res.data

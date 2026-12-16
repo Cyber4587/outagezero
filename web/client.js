@@ -233,7 +233,21 @@ function renderCodeLines(text, mode = 'code', highlightLine = null) {
 }
 
 function renderEvidencePane() {
-  if (appState.selectedId === 'custom') {
+  const isCustom = appState.selectedId === 'custom';
+  evidenceTabs.hidden = isCustom;
+  let composerBadge = document.getElementById('customComposerTitle');
+  if (isCustom && !composerBadge) {
+    composerBadge = document.createElement('span');
+    composerBadge.id = 'customComposerTitle';
+    composerBadge.className = 'section-eyebrow';
+    composerBadge.style.color = 'var(--cyan)';
+    composerBadge.textContent = 'CUSTOM OUTAGE COMPOSER';
+    evidenceTabs.parentNode.insertBefore(composerBadge, evidenceTabs);
+  } else if (!isCustom && composerBadge) {
+    composerBadge.remove();
+  }
+
+  if (isCustom) {
     evidenceBody.innerHTML = `
       <div class="custom-form">
         <div class="custom-row">
@@ -295,7 +309,10 @@ function renderEvidencePane() {
 
 function jumpToCitation(citation) {
   if (appState.selectedId === 'custom') {
-    showToast(`Citation ${citation} matched in custom input`);
+    const isDiff = citation.startsWith('[DIFF:');
+    const field = document.getElementById(isDiff ? 'customSource' : 'customLogs');
+    if (field) field.focus();
+    showToast(`Focused ${isDiff ? 'Broken Source Code' : 'Production Logs'} for ${citation}`);
     return;
   }
   const logMatch = citation.match(/\[LOG:L(\d+)\]/);
@@ -321,9 +338,18 @@ function jumpToCitation(citation) {
 }
 
 function linkifyCitations(text) {
-  return escapeHtml(text).replace(/(\[(?:LOG:L\d+|DIFF:[^:\]]+:L\d+)\])/g, (m) => {
+  return escapeHtml(text).replace(/(\[(?:LOG:L\d+|DIFF:[a-zA-Z0-9_./-]+:L\d+)\])/g, (m) => {
     return `<button type="button" class="cite-pill" data-cite="${m}">${m}</button>`;
   });
+}
+
+async function copyTextSafely(text, successMsg) {
+  try {
+    await navigator.clipboard.writeText(text || '');
+    showToast(successMsg);
+  } catch {
+    showToast('Clipboard blocked by browser — use the Download button instead');
+  }
 }
 
 // --- Right Pane: Verified Output ---
@@ -382,9 +408,8 @@ function renderOutputActions() {
       <button type="button" class="mini-btn" id="copyPatchBtn">Copy .patch</button>
       <button type="button" class="mini-btn" id="dlPatchBtn">Download .patch</button>
     `;
-    document.getElementById('copyPatchBtn')?.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(run.patchVerification.unifiedPatch || '');
-      showToast('Copied git unified .patch to clipboard');
+    document.getElementById('copyPatchBtn')?.addEventListener('click', () => {
+      copyTextSafely(run.patchVerification.unifiedPatch || '', 'Copied git unified .patch to clipboard');
     });
     document.getElementById('dlPatchBtn')?.addEventListener('click', () => {
       downloadFile(`${run.scenarioId}-hotfix.patch`, run.patchVerification.unifiedPatch || '');
@@ -395,9 +420,8 @@ function renderOutputActions() {
       <button type="button" class="mini-btn" id="copyStatusBtn">Copy Status</button>
       <button type="button" class="mini-btn" id="dlPostmortemBtn">Download .md</button>
     `;
-    document.getElementById('copyStatusBtn')?.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(run.postmortem.statusPageUpdate || '');
-      showToast('Copied customer status-page update');
+    document.getElementById('copyStatusBtn')?.addEventListener('click', () => {
+      copyTextSafely(run.postmortem.statusPageUpdate || '', 'Copied customer status-page update');
     });
     document.getElementById('dlPostmortemBtn')?.addEventListener('click', () => {
       downloadFile(`${run.scenarioId}-postmortem.md`, buildPostmortemMarkdown(run), 'text/markdown;charset=utf-8');
@@ -681,7 +705,15 @@ async function launchInvestigation() {
     });
 
     if (!res.ok || !res.body) {
-      throw new Error(`Investigation endpoint returned HTTP ${res.status}`);
+      let errMsg = `Investigation endpoint returned HTTP ${res.status}`;
+      try {
+        const rawErr = await res.text();
+        const parsedErr = JSON.parse(rawErr);
+        if (parsedErr?.error) errMsg = parsedErr.error;
+      } catch {
+        // non-JSON gateway error page
+      }
+      throw new Error(errMsg);
     }
 
     const reader = res.body.getReader();
@@ -755,6 +787,10 @@ function handleStreamEvent(evt) {
     if (evt.agentId === 'log-forensics') setEdgeState('1-2', 'done');
     if (evt.agentId === 'codediff-investigator') setEdgeState('2-3', 'done');
     if (evt.agentId === 'patch-verifier') setEdgeState('3-4', 'done');
+  } else if (evt.type === 'run_error') {
+    showToast(`Investigation error: ${evt.error || 'Unknown error'}`);
+    runModePill.textContent = 'ERROR';
+    runModePill.className = 'live-pill';
   } else if (evt.type === 'run_complete' && evt.state) {
     appState.lastRun = evt.state;
     applyRunMetrics(evt.state);
@@ -942,10 +978,8 @@ outputBody.addEventListener('click', (e) => {
   jumpToCitation(citeBtn.dataset.cite);
 });
 
-// Clicking any DAG node opens the corresponding output tab
-document.getElementById('dagGrid').addEventListener('click', (e) => {
-  const node = e.target.closest('.agent-node');
-  if (!node) return;
+// Clicking or pressing Enter/Space on any DAG node opens the corresponding output tab
+function activateDagNode(node) {
   const map = {
     'log-forensics': 'trace',
     'codediff-investigator': 'patch',
@@ -962,6 +996,19 @@ document.getElementById('dagGrid').addEventListener('click', (e) => {
     });
     renderOutputPane();
   }
+}
+
+const dagGridEl = document.getElementById('dagGrid');
+dagGridEl.addEventListener('click', (e) => {
+  const node = e.target.closest('.agent-node');
+  if (node) activateDagNode(node);
+});
+dagGridEl.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const node = e.target.closest('.agent-node');
+  if (!node) return;
+  e.preventDefault();
+  activateDagNode(node);
 });
 
 runBtn.addEventListener('click', launchInvestigation);

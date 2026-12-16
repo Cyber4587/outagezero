@@ -325,37 +325,83 @@ export async function verifyPatchCandidate({
 }) {
   const start = performance.now();
 
-  // If custom mode has no runnable JS test harness, run deterministic static/diff verification
+  // If custom mode has no runnable JS test harness, synthesize & round-trip verify unified diff + compile JS syntax safely
   if (!testCode || !originalCode) {
-    const hasPatch = Boolean(candidatePatch && /@@/.test(candidatePatch));
+    let customPatch = candidatePatch || '';
+    let customPatchedCode = candidateFixedCode || '';
+    const checks = [];
+    const diagnostics = [];
+
+    if (originalCode && customPatchedCode) {
+      customPatch = generateUnifiedDiff(filePath, originalCode, customPatchedCode);
+      const rt = applyUnifiedPatch(originalCode, customPatch);
+      checks.push({
+        name: 'Git unified diff generation & round-trip apply',
+        passed: rt.ok,
+        detail: rt.ok
+          ? `Applied ${rt.hunksApplied} hunk(s) cleanly to ${filePath}`
+          : rt.error
+      });
+      if (!rt.ok) diagnostics.push(`Unified diff round-trip failed: ${rt.error}`);
+    } else {
+      const hasPatch = Boolean(customPatch && /@@/.test(customPatch));
+      checks.push({
+        name: 'Unified diff syntax (@@ hunks) validation',
+        passed: hasPatch,
+        detail: hasPatch ? 'Valid git unified diff hunks detected' : 'Missing unified diff hunks'
+      });
+      if (!hasPatch) diagnostics.push('Candidate patch is missing valid unified diff @@ hunks');
+    }
+
+    const codeToAudit = customPatchedCode || customPatch;
+    const sec = assertSafeSandboxCode(codeToAudit, filePath);
+    checks.push({
+      name: 'Sandbox security guard (no eval/exec/process vectors)',
+      passed: sec.safe,
+      detail: sec.safe ? 'Zero forbidden escape or shell constructs found' : sec.reason
+    });
+    if (!sec.safe) diagnostics.push(sec.reason);
+
+    const isJsFile = /\.(?:js|mjs|cjs)$/i.test(filePath || '');
+    if (isJsFile && customPatchedCode && sec.safe) {
+      try {
+        new vm.Script(`(function(module, exports){\n"use strict";\n${customPatchedCode}\n});`, {
+          filename: filePath
+        });
+        checks.push({
+          name: 'Isolated node:vm JavaScript syntax compilation',
+          passed: true,
+          detail: `Compiled ${filePath} cleanly with zero syntax errors`
+        });
+      } catch (err) {
+        checks.push({
+          name: 'Isolated node:vm JavaScript syntax compilation',
+          passed: false,
+          detail: err.message
+        });
+        diagnostics.push(`Syntax error in candidate JS patch: ${err.message}`);
+      }
+    }
+
+    const passedTests = checks.filter((c) => c.passed).length;
+    const failedTests = checks.length - passedTests;
     return {
       toolName: 'verifyPatchCandidate',
-      mode: 'static-diff-check',
-      verified: hasPatch,
+      mode: isJsFile && customPatchedCode ? 'vm-static-compile' : 'static-diff-check',
+      verified: checks.length > 0 && failedTests === 0,
       durationMs: Number((performance.now() - start).toFixed(2)),
       before: null,
       after: {
-        ok: hasPatch,
-        compiled: true,
-        totalTests: 2,
-        passedTests: hasPatch ? 2 : 0,
-        failedTests: hasPatch ? 0 : 2,
-        results: [
-          {
-            name: 'Unified diff syntax (@@ hunks) validation',
-            passed: hasPatch,
-            detail: hasPatch ? 'Valid git unified diff hunks detected' : 'Missing unified diff hunks'
-          },
-          {
-            name: 'Security guard check (no unsafe eval/exec constructs)',
-            passed: true,
-            detail: 'Patch contains no forbidden shell/eval vectors'
-          }
-        ]
+        ok: checks.length > 0 && failedTests === 0,
+        compiled: failedTests === 0,
+        totalTests: checks.length,
+        passedTests,
+        failedTests,
+        results: checks
       },
-      unifiedPatch: candidatePatch || '',
-      patchedCode: candidateFixedCode || '',
-      failureDiagnostics: hasPatch ? [] : ['Candidate patch is missing valid unified diff @@ hunks']
+      unifiedPatch: customPatch,
+      patchedCode: customPatchedCode,
+      failureDiagnostics: diagnostics
     };
   }
 
