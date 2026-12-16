@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="page-type" content="software" />
+  <meta name="site-kind" content="software" />
+  <meta name="description" content="OutageZero — Autonomous 4-Agent Production Incident Commander with deterministic forensic tools, isolated VM sandbox patch verification, and closed-loop self-healing retries." />
+  <title>OutageZero — Autonomous Multi-Agent Incident Commander</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="/assets/favicon.svg" alt="OutageZero logo" class="brand-icon" width="28" height="28" />
+        <span class="brand-name">OutageZero</span>
+        <span class="brand-pill">4-AGENT DAG</span>
+      </div>
+      <span class="topbar-tagline">Autonomous SRE Incident Commander · VM-Verified Hotfixes</span>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" id="memoryBtn" class="ghost-btn" title="View persistent incident memory fingerprints">
+        <span class="dot dot-cyan"></span>
+        <span>Memory Bank</span>
+        <span id="memoryCountBadge" class="count-badge">0</span>
+      </button>
+      <button type="button" id="inspectorBtn" class="ghost-btn" title="Open Under-the-Hood Architecture & ML Eval Inspector (Ctrl+I)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+        <span>Under the Hood &amp; Eval</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Command Strip: 1-Click Judge Presets + Self-Heal Control + Launch -->
+    <section class="command-bar" aria-label="Incident scenarios and investigation controls">
+      <div class="scenario-strip" id="scenarioStrip" role="tablist" aria-label="Outage Scenarios"></div>
+
+      <div class="command-actions">
+        <label class="toggle-chip" for="selfHealToggle" title="Tests an incomplete Attempt-1 patch in the real VM sandbox so you can watch live failure detection and automatic Self-Heal Retry #2">
+          <input type="checkbox" id="selfHealToggle" checked />
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="toggle-label">Self-Heal Demo</span>
+        </label>
+
+        <button type="button" id="runBtn" class="primary-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="runBtnText">Launch Investigation</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Incident Context Strip -->
+    <section class="incident-banner" id="incidentBanner">
+      <div class="incident-meta">
+        <span class="sev-badge sev-1" id="incidentSeverity">SEV-1</span>
+        <h1 class="incident-title" id="incidentTitle">Loading incident...</h1>
+      </div>
+      <div class="incident-submeta" id="incidentSubmeta"></div>
+    </section>
+
+    <!-- Centerpiece: Live 4-Agent DAG Execution Graph -->
+    <section class="dag-panel" aria-label="Multi-Agent DAG Execution Pipeline">
+      <div class="dag-header">
+        <div class="dag-title-group">
+          <span class="section-eyebrow">AUTONOMOUS EXECUTION GRAPH</span>
+          <span class="live-pill" id="runModePill">READY · SSE STREAM</span>
+        </div>
+        <div class="dag-metrics-inline" id="dagMetricsInline">
+          <span class="metric-chip"><span class="k">Blast Radius</span><strong id="mBlast">--</strong></span>
+          <span class="metric-chip"><span class="k">Sandbox Proof</span><strong id="mSandbox">--</strong></span>
+          <span class="metric-chip"><span class="k">Citations</span><strong id="mCitations">--</strong></span>
+          <span class="metric-chip"><span class="k">Memory</span><strong id="mMemory">--</strong></span>
+          <span class="metric-chip"><span class="k">Elapsed</span><strong id="mLatency">--</strong></span>
+        </div>
+      </div>
+
+      <div class="dag-grid" id="dagGrid">
+        <!-- Agent 1 -->
+        <article class="agent-node" data-agent="log-forensics" data-status="idle" tabindex="0">
+          <div class="node-top">
+            <span class="node-index">01</span>
+            <span class="node-status-badge" data-role="badge">IDLE</span>
+          </div>
+          <h2 class="node-name">LogForensics</h2>
+          <p class="node-tools">RED Parser · Stack Frames · Memory</p>
+          <p class="node-summary" data-role="summary">Awaiting incident logs...</p>
+          <div class="node-footer">
+            <span class="node-model" data-role="model">--</span>
+            <span class="node-time" data-role="time">0 ms</span>
+          </div>
+        </article>
+
+        <div class="dag-edge" data-edge="1-2" aria-hidden="true">
+          <svg viewBox="0 0 48 24" preserveAspectRatio="none"><path d="M2 12 H42" /><polygon points="39,7 47,12 39,17" /></svg>
+        </div>
+
+        <!-- Agent 2 -->
+        <article class="agent-node" data-agent="codediff-investigator" data-status="idle" tabindex="0">
+          <div class="node-top">
+            <span class="node-index">02</span>
+            <span class="node-status-badge" data-role="badge">IDLE</span>
+          </div>
+          <h2 class="node-name">CodeDiff Investigator</h2>
+          <p class="node-tools">Diff Hunks · Anti-Patterns · Blast Score</p>
+          <p class="node-summary" data-role="summary">Awaiting stack-frame handoff...</p>
+          <div class="node-footer">
+            <span class="node-model" data-role="model">--</span>
+            <span class="node-time" data-role="time">0 ms</span>
+          </div>
+        </article>
+
+        <div class="dag-edge" data-edge="2-3" aria-hidden="true">
+          <svg viewBox="0 0 48 24" preserveAspectRatio="none"><path d="M2 12 H42" /><polygon points="39,7 47,12 39,17" /></svg>
+        </div>
+
+        <!-- Agent 3 (with Self-Heal Retry Loop Badge) -->
+        <article class="agent-node node-verifier" data-agent="patch-verifier" data-status="idle" tabindex="0">
+          <div class="self-heal-ribbon" id="selfHealRibbon" hidden>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span id="selfHealRibbonText">SELF-HEAL RETRY</span>
+          </div>
+          <div class="node-top">
+            <span class="node-index">03</span>
+            <span class="node-status-badge" data-role="badge">IDLE</span>
+          </div>
+          <h2 class="node-name">Patch &amp; Verifier</h2>
+          <p class="node-tools">Unified Diff · Isolated VM · Self-Heal</p>
+          <p class="node-summary" data-role="summary">Awaiting root-cause handoff...</p>
+          <div class="node-footer">
+            <span class="node-model" data-role="model">--</span>
+            <span class="node-time" data-role="time">0 ms</span>
+          </div>
+        </article>
+
+        <div class="dag-edge" data-edge="3-4" aria-hidden="true">
+          <svg viewBox="0 0 48 24" preserveAspectRatio="none"><path d="M2 12 H42" /><polygon points="39,7 47,12 39,17" /></svg>
+        </div>
+
+        <!-- Agent 4 -->
+        <article class="agent-node" data-agent="comms-postmortem" data-status="idle" tabindex="0">
+          <div class="node-top">
+            <span class="node-index">04</span>
+            <span class="node-status-badge" data-role="badge">IDLE</span>
+          </div>
+          <h2 class="node-name">Comms &amp; Postmortem</h2>
+          <p class="node-tools">Citation Audit · Status · Memory Save</p>
+          <p class="node-summary" data-role="summary">Awaiting verified patch...</p>
+          <div class="node-footer">
+            <span class="node-model" data-role="model">--</span>
+            <span class="node-time" data-role="time">0 ms</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Split-Pane Grounded Evidence (Left) & Verified Remediation (Right) -->
+    <section class="split-deck">
+      <!-- Left Pane: Evidence / Custom Inputs -->
+      <div class="pane evidence-pane">
+        <div class="pane-header">
+          <div class="tabs" id="evidenceTabs" role="tablist">
+            <button type="button" class="tab active" data-ev-tab="logs" role="tab" aria-selected="true">Production Logs</button>
+            <button type="button" class="tab" data-ev-tab="source" role="tab" aria-selected="false">Broken Code</button>
+            <button type="button" class="tab" data-ev-tab="diff" role="tab" aria-selected="false">Git Diff</button>
+            <button type="button" class="tab" data-ev-tab="tests" role="tab" aria-selected="false">Sandbox Harness</button>
+          </div>
+          <span class="pane-hint" id="evidenceFileLabel">services/checkout-service.js</span>
+        </div>
+
+        <div class="pane-body" id="evidenceBody">
+          <!-- Rendered dynamically as line-numbered evidence OR custom inputs -->
+        </div>
+      </div>
+
+      <!-- Right Pane: Verified Output -->
+      <div class="pane output-pane">
+        <div class="pane-header">
+          <div class="tabs" id="outputTabs" role="tablist">
+            <button type="button" class="tab active" data-out-tab="patch" role="tab" aria-selected="true">Patch</button>
+            <button type="button" class="tab" data-out-tab="sandbox" role="tab" aria-selected="false">Sandbox Proof</button>
+            <button type="button" class="tab" data-out-tab="postmortem" role="tab" aria-selected="false">Postmortem</button>
+            <button type="button" class="tab" data-out-tab="trace" role="tab" aria-selected="false">Agent Trace</button>
+          </div>
+          <div class="pane-actions" id="outputActions"></div>
+        </div>
+
+        <div class="pane-body" id="outputBody">
+          <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">⚡</div>
+            <h3>Ready for Autonomous Triage</h3>
+            <p>Click <strong>Launch Investigation</strong> to stream all 4 agents live via SSE, verify the hotfix inside an isolated VM sandbox, and inspect grounded line citations.</p>
+            <div class="empty-shortcuts">
+              <span><strong>Tip:</strong> Keep <em>Self-Heal Demo</em> on to watch the VM verifier catch an incomplete patch and automatically trigger Self-Heal Retry #2.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Under the Hood / Architecture & ML Eval Inspector Slide-Over -->
+  <aside class="drawer" id="inspectorDrawer" aria-hidden="true" aria-label="Under the Hood Architecture and ML Eval Inspector">
+    <div class="drawer-backdrop" data-close-drawer="inspectorDrawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <span class="section-eyebrow">ARCHITECTURE &amp; BENCHMARK PROOF</span>
+          <h2>Under the Hood Inspector</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-drawer="inspectorDrawer" aria-label="Close inspector">&times;</button>
+      </div>
+      <div class="drawer-content" id="inspectorContent"></div>
+    </div>
+  </aside>
+
+  <!-- Persistent Memory Bank Drawer -->
+  <aside class="drawer" id="memoryDrawer" aria-hidden="true" aria-label="Persistent Incident Memory Bank">
+    <div class="drawer-backdrop" data-close-drawer="memoryDrawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <span class="section-eyebrow">CROSS-RUN AGENT MEMORY</span>
+          <h2>Incident Memory Bank</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-drawer="memoryDrawer" aria-label="Close memory drawer">&times;</button>
+      </div>
+      <div class="drawer-content" id="memoryContent"></div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/web/client.js"></script>
+</body>
+</html>

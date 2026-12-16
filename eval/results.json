@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-16T14:54:29.087Z",
+  "summary": {
+    "totalScenarios": 6,
+    "liveScenarios": 6,
+    "primaryModel": "gemini-3.1-flash-lite",
+    "rootCauseAccuracyPct": 100,
+    "sandboxPassRatePct": 100,
+    "meanGroundingPct": 100,
+    "meanTotalMs": 15255,
+    "meanToolMs": 9.34,
+    "selfHealVerified": true
+  },
+  "cases": [
+    {
+      "scenarioId": "pg-pool-exhaustion",
+      "service": "checkout-api",
+      "mode": "live-multi-agent",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "rootCauseMatch": true,
+      "beforeReproduced": true,
+      "sandboxVerified": true,
+      "passedTests": 3,
+      "totalTests": 3,
+      "attemptsCount": 2,
+      "selfHealRetries": 1,
+      "groundingPct": 100,
+      "totalMs": 10907,
+      "deterministicToolMs": 22.43,
+      "llmMs": 12972,
+      "patchModel": "gemini-3.1-flash-lite"
+    },
+    {
+      "scenarioId": "stripe-webhook-cascade",
+      "service": "billing-webhooks",
+      "mode": "live-multi-agent",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "rootCauseMatch": true,
+      "beforeReproduced": true,
+      "sandboxVerified": true,
+      "passedTests": 3,
+      "totalTests": 3,
+      "attemptsCount": 1,
+      "selfHealRetries": 0,
+      "groundingPct": 100,
+      "totalMs": 10733,
+      "deterministicToolMs": 5.48,
+      "llmMs": 11904,
+      "patchModel": "gemini-3.1-flash-lite"
+    },
+    {
+      "scenarioId": "jwt-key-rotation",
+      "service": "auth-gateway",
+      "mode": "live-multi-agent",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "rootCauseMatch": true,
+      "beforeReproduced": true,
+      "sandboxVerified": true,
+      "passedTests": 3,
+      "totalTests": 3,
+      "attemptsCount": 1,
+      "selfHealRetries": 0,
+      "groundingPct": 100,
+      "totalMs": 6146,
+      "deterministicToolMs": 3.75,
+      "llmMs": 7334,
+      "patchModel": "gemini-3.1-flash-lite"
+    },
+    {
+      "scenarioId": "rate-limit-memory-leak",
+      "service": "edge-gateway",
+      "mode": "live-multi-agent",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "rootCauseMatch": true,
+      "beforeReproduced": true,
+      "sandboxVerified": true,
+      "passedTests": 2,
+      "totalTests": 2,
+      "attemptsCount": 1,
+      "selfHealRetries": 0,
+      "groundingPct": 100,
+      "totalMs": 28511,
+      "deterministicToolMs": 15.34,
+      "llmMs": 4482,
+      "patchModel": "deterministic-fallback"
+    },
+    {
+      "scenarioId": "null-profile-deref",
+      "service": "feed-api",
+      "mode": "live-multi-agent",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "rootCauseMatch": true,
+      "beforeReproduced": true,
+      "sandboxVerified": true,
+      "passedTests": 2,
+      "totalTests": 2,
+      "attemptsCount": 1,
+      "selfHealRetries": 0,
+      "groundingPct": 100,
+      "totalMs": 24215,
+      "deterministicToolMs": 4.92,
+      "llmMs": 10413,
+      "patchModel": "gemini-3.1-flash-lite"
+    },
+    {
+      "scenarioId": "tax-rounding-drift",
+      "service": "settlement-engine",
+      "mode": "live-multi-agent",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "rootCauseMatch": true,
+      "beforeReproduced": true,
+      "sandboxVerified": true,
+      "passedTests": 2,
+      "totalTests": 2,
+      "attemptsCount": 1,
+      "selfHealRetries": 0,
+      "groundingPct": 100,
+      "totalMs": 11015,
+      "deterministicToolMs": 4.09,
+      "llmMs": 12448,
+      "patchModel": "gemini-3.1-flash-lite"
+    }
+  ]
+}

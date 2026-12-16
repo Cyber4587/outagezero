@@ -1,0 +1,16 @@
+{
+  "name": "outagezero",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous 4-Agent Production Incident Commander with deterministic forensic tools, sandboxed patch verification, closed-loop self-healing retries, and persistent incident memory.",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/engine.test.mjs",
+    "eval": "node eval/benchmark.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

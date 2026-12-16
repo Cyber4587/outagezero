@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+.vercel/
+docs/*.mp4
+*.log
+.DS_Store
+Thumbs.db
